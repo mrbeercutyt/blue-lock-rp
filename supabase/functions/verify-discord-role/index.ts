@@ -25,7 +25,12 @@ Deno.serve(async (req: Request) => {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return Response.json({ error: 'Invalid session' }, { status: 401, headers: corsHeaders });
 
-  const discordId = String(user.user_metadata?.provider_id ?? user.user_metadata?.sub ?? '');
+  const discordIdentity = user.identities?.find((identity) => identity.provider === 'discord');
+  const identityData = (discordIdentity?.identity_data ?? {}) as Record<string, unknown>;
+  const discordId = String(
+    [identityData.sub, identityData.provider_id, identityData.user_id, identityData.id, discordIdentity?.id]
+      .find((value) => /^\d{17,20}$/.test(String(value ?? ''))) ?? ''
+  );
   if (!/^\d{17,20}$/.test(discordId)) {
     return Response.json({ error: 'Discord account ID was not found in the signed-in profile' }, { status: 400, headers: corsHeaders });
   }

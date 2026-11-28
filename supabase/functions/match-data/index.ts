@@ -30,12 +30,12 @@ const DISCORD_RP_PARTICIPANT_ROLE_IDS = new Set([
 ]);
 
 function resolveDiscordUserId(user: any): string {
+  // Only trust the provider-linked Discord identity. user_metadata is user-editable.
   const identity = user?.identities?.find((item: any) => item.provider === 'discord');
   const identityData = identity?.identity_data ?? {};
-  const metadata = user?.user_metadata ?? {};
   const candidates = [
-    identityData.sub, identityData.user_id, identityData.provider_id, identityData.id,
-    metadata.sub, metadata.provider_id, metadata.user_id, metadata.discord_id,
+    identityData.sub, identityData.provider_id, identityData.user_id, identityData.id,
+    identity?.provider_id, identity?.id,
   ];
   return String(candidates.find((value) => /^\d{17,20}$/.test(String(value ?? ''))) ?? '');
 }
@@ -383,7 +383,7 @@ Deno.serve(async (req: Request) => {
   const { data: participant } = await admin.from('match_participants').select('match_role,team')
     .eq('indicator_id', indicatorId).eq('user_id', userId).maybeSingle();
   const team = (isOwner || participant?.match_role === 'gm') ? 'gm' : (membership?.team ?? participant?.team);
-  if (!team && action !== 'read_team_stats') return json({ error: 'You are not a participant in this match' }, 403);
+  if (!team) return json({ error: 'You are not a participant in this match' }, 403);
 
   if (action === 'save_public') {
     if (team !== 'gm') return json({ error: 'Only the match creator or a GM can update the public board' }, 403);
