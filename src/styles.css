@@ -661,3 +661,22 @@ body:after{
 @media(max-width:680px){.pitch-viewport{margin:0 -1px}.pitch-label{gap:8px;flex-wrap:wrap}.pitch-quick-controls{margin-left:auto}}
 
 .discord-gm-badge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border:1px solid rgba(94,234,212,.55);border-radius:5px;color:#5eead4;font-size:.68em;font-weight:900;letter-spacing:.08em;line-height:1.4;vertical-align:middle}
+
+
+/* Mobile pitch: keep the playing surface landscape even when legacy arena data is portrait. */
+@media (max-width: 680px) {
+  .pitch-viewport { overflow-x: hidden; overflow-y: visible; }
+  .pitch-canvas { width: 100% !important; min-width: 0; margin-left: 0 !important; }
+  .pitch-viewport .pitch { width: 100%; height: 100%; max-height: none; }
+  .pitch-label { align-items: center; flex-wrap: nowrap; }
+  .pitch-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pitch-quick-controls { flex: 0 0 auto; gap: 6px; }
+  .pitch-quick-controls b { white-space: nowrap; }
+}
+@media (max-width: 390px) {
+  .topbar { padding-inline: 8px; gap: 5px; }
+  .header-official-trigger { max-width: 78px; margin-inline: 2px; font-size: 8px; }
+  .top-actions .discord-auth { max-width: 86px; padding-inline: 6px; font-size: 9px; }
+  .notification-trigger { width: 30px; min-width: 30px; }
+  .pitch-wrap { padding: 5px; }
+}
