@@ -704,3 +704,17 @@ body:after{
 .field-scroll-control{display:none;align-items:center;gap:10px;padding:9px 3px 2px;color:#8ca0a4;font-size:9px;letter-spacing:.08em}
 .field-scroll-control input{flex:1;min-width:0;accent-color:var(--green);touch-action:pan-x}
 @media(max-width:680px){.pitch-viewport{height:auto}.pitch-canvas{width:145%!important;min-width:145%!important;margin-left:0!important}.field-scroll-control{display:flex}.pitch-viewport .pitch{touch-action:pan-y}}
+
+/* Match theme is applied to the complete application shell. */
+.app[data-theme="night"]{--bg:#090d16;--panel:#111827;--line:#303c55;--muted:#9aaac3;--green:#9bc8ff;--blue:#6c9cff;background:radial-gradient(ellipse at 50% 0%,#1b2945 0,transparent 55%),#090d16}
+.app[data-theme="night"] .topbar,.app[data-theme="night"] .roster,.app[data-theme="night"] .details,.app[data-theme="night"] .tools{background-color:#101827}
+.app[data-theme="sand"]{--bg:#201b12;--panel:#2b2418;--line:#5c4b2e;--muted:#c5ad82;--green:#e8c77a;--blue:#d9b46a;background:radial-gradient(ellipse at 50% 0%,#594329 0,transparent 55%),#201b12;color:#f6ead2}
+.app[data-theme="sand"] .topbar,.app[data-theme="sand"] .roster,.app[data-theme="sand"] .details,.app[data-theme="sand"] .tools{background-color:#2a2318}
+.app[data-theme="stadium"]{--bg:#11191f;--panel:#1a252d;--line:#42545f;--muted:#a4b6bf;--green:#c8e4ec;--blue:#75c6df;background:radial-gradient(ellipse at 50% 0%,#344954 0,transparent 58%),#11191f}
+.app[data-theme="stadium"] .topbar,.app[data-theme="stadium"] .roster,.app[data-theme="stadium"] .details,.app[data-theme="stadium"] .tools{background-color:#17232b}
+.path-pass .trajectory{stroke:var(--green);stroke-dasharray:none;stroke-width:.8}
+.path-move .trajectory{stroke:#42c9f5;stroke-dasharray:1.2 1.2;stroke-width:.85}
+.path-curve .trajectory{stroke:#f4c95d;stroke-width:1.1;stroke-dasharray:none}
+.field-scroll-control{display:none;align-items:center;gap:10px;padding:9px 3px 2px;color:#8ca0a4;font-size:9px;letter-spacing:.08em}
+.field-scroll-control input{flex:1;min-width:0;accent-color:var(--green);touch-action:pan-x}
+@media(max-width:680px){.pitch-viewport{height:auto}.pitch-canvas{width:145%!important;min-width:145%!important;margin-left:0!important}.field-scroll-control{display:flex}.pitch-viewport .pitch{touch-action:pan-y}}
