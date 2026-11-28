@@ -703,7 +703,7 @@ body:after{
 .app[data-theme="blue"] .pitch-wrap{background:linear-gradient(135deg,#123b55,#071b2b);border-color:#2a718e}
 .field-scroll-control{display:none;align-items:center;gap:10px;padding:9px 3px 2px;color:#8ca0a4;font-size:9px;letter-spacing:.08em}
 .field-scroll-control input{flex:1;min-width:0;accent-color:var(--green);touch-action:pan-x}
-@media(max-width:680px){.pitch-viewport{height:auto}.pitch-canvas{width:145%!important;min-width:145%!important;margin-left:0!important}.field-scroll-control{display:flex}.pitch-viewport .pitch{touch-action:pan-y}}
+@media(max-width:680px){.pitch-viewport{height:auto}.pitch-canvas{min-width:145%!important;margin-left:0!important}.field-scroll-control{display:flex}.pitch-viewport .pitch{touch-action:pan-y}}
 
 /* Match theme is applied to the complete application shell. */
 .app[data-theme="night"]{--bg:#090d16;--panel:#111827;--line:#303c55;--muted:#9aaac3;--green:#9bc8ff;--blue:#6c9cff;background:radial-gradient(ellipse at 50% 0%,#1b2945 0,transparent 55%),#090d16}
