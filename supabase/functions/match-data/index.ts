@@ -153,10 +153,14 @@ Deno.serve(async (req: Request) => {
   if (action === 'verify_character_registration') {
     if (!userId) return json({ isRegistered: false, isGM: false });
     const roleResult = await getDiscordMemberRoles(admin, userId);
-    const roles = roleResult.roles;
-    const isGM = roles.some((role) => DISCORD_CHARACTER_EDITOR_ROLE_IDS.has(role));
-    const hasParticipantRole = roles.some((role) => DISCORD_RP_PARTICIPANT_ROLE_IDS.has(role));
-    return json({ isRegistered: isGM || hasParticipantRole, isGM, roleCheckConfigured: !!Deno.env.get('DISCORD_BOT_TOKEN'), roleCheckError: roleResult.error ?? null, discordHttpStatus: roleResult.status ?? null, discordIdFound: roleResult.discordIdFound });
+    const isGM = roleResult.roles.some((role) => DISCORD_CHARACTER_EDITOR_ROLE_IDS.has(role));
+    const { data: authData } = await admin.auth.admin.getUserById(userId);
+    const discordUserId = resolveDiscordUserId(authData?.user);
+    if (!discordUserId) return json({ isRegistered: isGM, isGM, characterFound: false, roleCheckConfigured: !!Deno.env.get('DISCORD_BOT_TOKEN'), roleCheckError: roleResult.error ?? null, discordHttpStatus: roleResult.status ?? null, discordIdFound: false });
+    const { data: character, error: characterError } = await admin.from('characters')
+      .select('id').eq('discord_id', discordUserId).maybeSingle();
+    if (characterError) return json({ error: 'Could not verify registered character' }, 500);
+    return json({ isRegistered: isGM || !!character, isGM, characterFound: !!character, roleCheckConfigured: !!Deno.env.get('DISCORD_BOT_TOKEN'), roleCheckError: roleResult.error ?? null, discordHttpStatus: roleResult.status ?? null, discordIdFound: true });
   }
 
   if (action === 'verify_gm_role') {
