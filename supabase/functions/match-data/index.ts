@@ -243,13 +243,46 @@ Deno.serve(async (req: Request) => {
       if (!Number.isInteger(value) || value < 0 || value > max) return json({ error: `Invalid value for ${key}` }, 400);
       patch[key] = value;
     }
-    if (!Object.keys(patch).length) return json({ error: 'No editable fields supplied' }, 400);
-    const { data, error } = await admin.from('characters').update(patch).eq('id', characterId)
-      .select('id,discord_id,guild_id,name,character_name,shot_acc,shot_power,passing,weak_foot,dribble,control,header,tackle,steal,strength,jump,stamina,speed,game_read,vision,points_train,points_practice,position,ego_type,bonus_stat,weak_foot_stars,gk_grip,gk_throw,gk_rush,gk_save,gk_reaction')
-      .maybeSingle();
-    if (error) return json({ error: 'Could not update character' }, 500);
+    const careerIncoming = incoming.career_stats && typeof incoming.career_stats === 'object' ? incoming.career_stats : {};
+    const careerKeys = ['goals','assists','saves','pushkas','forward_of_season','midfielder_of_season','defender_of_season','golden_glove','league_cup','mvp_season','mvp_match','goals_outside_box','penalties_scored'] as const;
+    const careerPatch: Record<string, unknown> = {};
+    for (const key of careerKeys) {
+      if (careerIncoming[key] === undefined) continue;
+      const value = Number(careerIncoming[key]);
+      if (!Number.isInteger(value) || value < 0 || value > 100000) return json({ error: `Invalid career value for ${key}` }, 400);
+      careerPatch[key] = value;
+    }
+    if (careerIncoming.image_url !== undefined) {
+      if (typeof careerIncoming.image_url !== 'string' || careerIncoming.image_url.length > 2048) return json({ error: 'Invalid image URL' }, 400);
+      const imageUrl = careerIncoming.image_url.trim();
+      if (imageUrl && !/^https:\/\//i.test(imageUrl)) return json({ error: 'Image URL must use HTTPS' }, 400);
+      careerPatch.image_url = imageUrl || null;
+    }
+    if (!Object.keys(patch).length && !Object.keys(careerPatch).length) return json({ error: 'No editable fields supplied' }, 400);
+    let data: any = null;
+    if (Object.keys(patch).length) {
+      const result = await admin.from('characters').update(patch).eq('id', characterId)
+        .select('id,discord_id,guild_id,name,character_name,shot_acc,shot_power,passing,weak_foot,dribble,control,header,tackle,steal,strength,jump,stamina,speed,game_read,vision,points_train,points_practice,position,ego_type,bonus_stat,weak_foot_stars,gk_grip,gk_throw,gk_rush,gk_save,gk_reaction')
+        .maybeSingle();
+      if (result.error) return json({ error: 'Could not update character' }, 500);
+      data = result.data;
+    } else {
+      const result = await admin.from('characters').select('id,discord_id,guild_id,name,character_name,shot_acc,shot_power,passing,weak_foot,dribble,control,header,tackle,steal,strength,jump,stamina,speed,game_read,vision,points_train,points_practice,position,ego_type,bonus_stat,weak_foot_stars,gk_grip,gk_throw,gk_rush,gk_save,gk_reaction').eq('id', characterId).maybeSingle();
+      if (result.error) return json({ error: 'Could not load character' }, 500);
+      data = result.data;
+    }
     if (!data) return json({ error: 'Character not found' }, 404);
-    return json({ ok: true, character: data });
+    let careerStats: any = null;
+    if (Object.keys(careerPatch).length) {
+      const result = await admin.from('career_stats').upsert({ discord_id: data.discord_id, ...careerPatch }, { onConflict: 'discord_id' }).select('*').maybeSingle();
+      if (result.error) return json({ error: 'Could not update career statistics' }, 500);
+      careerStats = result.data;
+    } else {
+      const result = await admin.from('career_stats').select('*').eq('discord_id', data.discord_id).maybeSingle();
+      if (result.error) return json({ error: 'Could not load career statistics' }, 500);
+      careerStats = result.data;
+    }
+    return json({ ok: true, character: { ...data, career_stats: careerStats } });
   }
 
   if (!indicatorId || indicatorId.length > 128) return json({ error: 'indicatorId is required' }, 400);
