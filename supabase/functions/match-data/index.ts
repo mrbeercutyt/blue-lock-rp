@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
           });
           if (!response.ok) return fallback;
           const member = await response.json();
-          return String(member?.user?.global_name || member?.nick || member?.user?.username || fallback);
+          return String(member?.user?.username || member?.nick || member?.user?.global_name || fallback);
         } catch { return fallback; }
       })());
       return ownerCache.get(key)!;
