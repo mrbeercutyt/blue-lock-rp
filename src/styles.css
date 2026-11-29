@@ -701,8 +701,8 @@ body:after{
 .app[data-theme="blue"]{--bg:#071827;--panel:#0c2639;--line:#23506a;--muted:#8eafbf;--green:#f3d34a;--blue:#42c9f5;background:radial-gradient(ellipse at 50% 0%,#123c59 0,transparent 55%),#071827;color:#e8f7ff}
 .app[data-theme="blue"] .topbar,.app[data-theme="blue"] .roster,.app[data-theme="blue"] .details,.app[data-theme="blue"] .tools{background-color:#0b2233}
 .app[data-theme="blue"] .pitch-wrap{background:linear-gradient(135deg,#123b55,#071b2b);border-color:#2a718e}
-.field-scroll-control{display:none;align-items:center;gap:10px;padding:9px 3px 2px;color:#8ca0a4;font-size:9px;letter-spacing:.08em}
-.field-scroll-control input{flex:1;min-width:0;accent-color:var(--green);touch-action:pan-x}
+.field-scroll-control{display:none;align-items:center;gap:10px;padding:9px 3px 2px;color:#8ca0a4;font-size:9px;letter-spacing:.08em;width:100%;max-width:100%;box-sizing:border-box}
+.field-scroll-control input{display:block;flex:1 1 0;width:100%;min-width:0;max-width:100%;margin:0;box-sizing:border-box;accent-color:var(--green);touch-action:pan-x}
 @media(max-width:680px){.pitch-viewport{height:auto}.pitch-canvas{min-width:145%!important;margin-left:0!important}.field-scroll-control{display:flex}.pitch-viewport .pitch{touch-action:pan-y}}
 
 /* Match theme is applied to the complete application shell. */
