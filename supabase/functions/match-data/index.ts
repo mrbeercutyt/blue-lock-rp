@@ -642,8 +642,14 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === 'read_character_profile') {
+    if (!userId) return json({ error: 'Sign-in required' }, 401);
     const characterId = typeof body?.characterId === 'string' ? body.characterId.slice(0,128) : '';
     if (!characterId) return json({ error: 'characterId is required' }, 400);
+    if (team !== 'gm') {
+      const { data: publicBoard } = await admin.from('match_public_boards').select('board').eq('indicator_id', indicatorId).maybeSingle();
+      const target = publicBoard?.board?.players?.find((p: any) => String(p.id) === characterId && p.team === team);
+      if (!target) return json({ error: 'You may only view profiles of players on your team' }, 403);
+    }
     const { data, error } = await admin.from('character_profiles').select('character_id,display_name,current_offer,goals,matches,wins,draws,losses,extra_public_stats,updated_at')
       .eq('character_id', characterId).maybeSingle();
     if (error) return json({ error: 'Could not read character profile' }, 500);
