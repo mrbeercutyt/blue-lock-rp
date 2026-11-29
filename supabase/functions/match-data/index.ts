@@ -164,6 +164,81 @@ Deno.serve(async (req: Request) => {
     return json({ isGM: await hasConfiguredDiscordEditorRole(admin, userId) });
   }
 
+  // Global GM-only character directory. Character ownership is keyed by immutable Discord ID,
+  // never by the mutable Discord username stored for display.
+  if (action === 'list_registered_characters') {
+    if (!userId || !(await hasConfiguredDiscordEditorRole(admin, userId))) {
+      return json({ error: 'Only a Discord GM can view the registered character directory' }, 403);
+    }
+    const { data: characters, error } = await admin.from('characters')
+      .select('id,discord_id,guild_id,name,character_name,shot_acc,shot_power,passing,weak_foot,dribble,control,header,tackle,steal,strength,jump,stamina,speed,game_read,vision,points_train,points_practice,position,ego_type,bonus_stat,weak_foot_stars,owner_id,gk_grip,gk_throw,gk_rush,gk_save,gk_reaction,created_at')
+      .order('id', { ascending: false });
+    if (error) return json({ error: 'Could not load registered characters' }, 500);
+
+    const { data: teamLinks, error: teamError } = await admin.from('team_players').select('discord_id,team_id');
+    if (teamError) return json({ error: 'Could not load character teams' }, 500);
+    const { data: teams, error: teamsError } = await admin.from('teams').select('id,name');
+    if (teamsError) return json({ error: 'Could not load team names' }, 500);
+    const teamNames = new Map((teams ?? []).map((team: any) => [String(team.id), team.name]));
+    const teamByDiscord = new Map((teamLinks ?? []).map((link: any) => [String(link.discord_id), teamNames.get(String(link.team_id)) ?? 'Без команды']));
+
+    const ownerCache = new Map<string, Promise<string>>();
+    const currentOwnerName = (guildId: string, discordId: string, fallback: string) => {
+      const key = guildId + ':' + discordId;
+      if (!ownerCache.has(key)) ownerCache.set(key, (async () => {
+        const token = Deno.env.get('DISCORD_BOT_TOKEN');
+        if (!token) return fallback;
+        try {
+          const response = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`, {
+            headers: { Authorization: `Bot ${token}` },
+          });
+          if (!response.ok) return fallback;
+          const member = await response.json();
+          return String(member?.user?.global_name || member?.nick || member?.user?.username || fallback);
+        } catch { return fallback; }
+      })());
+      return ownerCache.get(key)!;
+    };
+
+    const result = await Promise.all((characters ?? []).map(async (row: any) => ({
+      ...row,
+      owner_name: await currentOwnerName(String(row.guild_id), String(row.discord_id), String(row.name ?? 'Неизвестный пользователь')),
+      team_name: teamByDiscord.get(String(row.discord_id)) ?? 'Без команды',
+    })));
+    return json({ characters: result });
+  }
+
+  if (action === 'update_registered_character') {
+    if (!userId || !(await hasConfiguredDiscordEditorRole(admin, userId))) {
+      return json({ error: 'Only a Discord GM can edit registered characters' }, 403);
+    }
+    const characterId = Number(body?.characterId);
+    const incoming = body?.character;
+    if (!Number.isInteger(characterId) || characterId <= 0 || !incoming || typeof incoming !== 'object') {
+      return json({ error: 'Invalid character update' }, 400);
+    }
+    const allowedText = ['character_name','position','ego_type','bonus_stat'] as const;
+    const patch: Record<string, unknown> = {};
+    for (const key of allowedText) {
+      if (typeof incoming[key] === 'string') patch[key] = incoming[key].trim().slice(0, 120);
+    }
+    const allowedStats = ['shot_acc','shot_power','passing','weak_foot','dribble','control','header','tackle','steal','strength','jump','stamina','speed','game_read','vision','weak_foot_stars','gk_grip','gk_throw','gk_rush','gk_save','gk_reaction','points_train','points_practice'] as const;
+    for (const key of allowedStats) {
+      if (incoming[key] === undefined) continue;
+      const value = Number(incoming[key]);
+      const max = key === 'points_train' || key === 'points_practice' ? 100000 : 100;
+      if (!Number.isInteger(value) || value < 0 || value > max) return json({ error: `Invalid value for ${key}` }, 400);
+      patch[key] = value;
+    }
+    if (!Object.keys(patch).length) return json({ error: 'No editable fields supplied' }, 400);
+    const { data, error } = await admin.from('characters').update(patch).eq('id', characterId)
+      .select('id,discord_id,guild_id,name,character_name,shot_acc,shot_power,passing,weak_foot,dribble,control,header,tackle,steal,strength,jump,stamina,speed,game_read,vision,points_train,points_practice,position,ego_type,bonus_stat,weak_foot_stars,gk_grip,gk_throw,gk_rush,gk_save,gk_reaction')
+      .maybeSingle();
+    if (error) return json({ error: 'Could not update character' }, 500);
+    if (!data) return json({ error: 'Character not found' }, 404);
+    return json({ ok: true, character: data });
+  }
+
   if (!indicatorId || indicatorId.length > 128) return json({ error: 'indicatorId is required' }, 400);
 
   const { data: match, error: matchError } = await admin.from('match_boards')
