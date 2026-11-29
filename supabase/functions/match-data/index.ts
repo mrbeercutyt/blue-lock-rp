@@ -200,10 +200,19 @@ Deno.serve(async (req: Request) => {
       return ownerCache.get(key)!;
     };
 
+    const [careerResult, costResult] = await Promise.all([
+      admin.from('career_stats').select('discord_id,goals,assists,saves,pushkas,forward_of_season,midfielder_of_season,defender_of_season,golden_glove,league_cup,mvp_season,mvp_match,goals_outside_box,penalties_scored,image_url'),
+      admin.from('player_costs').select('discord_id,cost'),
+    ]);
+    if (careerResult.error || costResult.error) return json({ error: 'Could not load character career data' }, 500);
+    const careerByDiscord = new Map((careerResult.data ?? []).map((row: any) => [String(row.discord_id), row]));
+    const costByDiscord = new Map((costResult.data ?? []).map((row: any) => [String(row.discord_id), row.cost]));
     const result = await Promise.all((characters ?? []).map(async (row: any) => ({
       ...row,
       owner_name: await currentOwnerName(String(row.guild_id), String(row.discord_id), String(row.name ?? 'Неизвестный пользователь')),
       team_name: teamByDiscord.get(String(row.discord_id)) ?? 'Без команды',
+      career_stats: careerByDiscord.get(String(row.discord_id)) ?? null,
+      market_cost: costByDiscord.get(String(row.discord_id)) ?? null,
     })));
     return json({ characters: result });
   }
